@@ -59,6 +59,17 @@ export class AdminMenuComponent implements OnInit {
                     },
                 ],
             },
+
+            {
+                label: 'System',
+                items: [
+                    {
+                        label: 'Audit Trail',
+                        icon: 'pi pi-fw pi-history',
+                        routerLink: ['/admin/audit-trail'],
+                    },
+                ],
+            },
         ];
     }
 }
