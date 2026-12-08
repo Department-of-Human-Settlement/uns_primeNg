@@ -1,0 +1,183 @@
+<p-toast></p-toast>
+
+<div class="flex justify-content-between align-items-center mb-3">
+    <div>
+        <h3 class="font-bold m-0">Audit Trail</h3>
+        <p class="m-0 text-color-secondary">
+            Who changed what, and when. Every create, update and delete across
+            buildings, units, owners, ownership and users is recorded here.
+        </p>
+    </div>
+</div>
+
+<!-- Filters -->
+<p-card styleClass="mb-3">
+    <div class="formgrid grid align-items-end">
+        <div class="field col-12 md:col-3">
+            <label class="block text-sm mb-1">Entity type</label>
+            <p-dropdown
+                [options]="entityTypeOptions"
+                [(ngModel)]="selectedEntityType"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="All entities"
+                styleClass="w-full"
+            ></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-2">
+            <label class="block text-sm mb-1">Action</label>
+            <p-dropdown
+                [options]="actionOptions"
+                [(ngModel)]="selectedAction"
+                optionLabel="label"
+                optionValue="value"
+                placeholder="All actions"
+                styleClass="w-full"
+            ></p-dropdown>
+        </div>
+        <div class="field col-12 md:col-2">
+            <label class="block text-sm mb-1">Actor CID</label>
+            <input
+                type="text"
+                pInputText
+                class="w-full"
+                placeholder="e.g. 10101010101"
+                [(ngModel)]="actorCid"
+            />
+        </div>
+        <div class="field col-6 md:col-2">
+            <label class="block text-sm mb-1">From</label>
+            <p-calendar
+                [(ngModel)]="fromDate"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                styleClass="w-full"
+                appendTo="body"
+            ></p-calendar>
+        </div>
+        <div class="field col-6 md:col-2">
+            <label class="block text-sm mb-1">To</label>
+            <p-calendar
+                [(ngModel)]="toDate"
+                dateFormat="yy-mm-dd"
+                [showIcon]="true"
+                styleClass="w-full"
+                appendTo="body"
+            ></p-calendar>
+        </div>
+        <div class="field col-12 md:col-1 flex gap-2">
+            <p-button
+                label="Apply"
+                (onClick)="applyFilters()"
+                styleClass="w-full"
+            ></p-button>
+        </div>
+    </div>
+    <div class="flex justify-content-end">
+        <p-button
+            label="Clear filters"
+            severity="secondary"
+            [text]="true"
+            icon="pi pi-filter-slash"
+            (onClick)="clearFilters()"
+        ></p-button>
+    </div>
+</p-card>
+
+<!-- Table -->
+<p-table
+    #dt
+    [value]="logs"
+    dataKey="id"
+    [lazy]="true"
+    (onLazyLoad)="onLazyLoad($event)"
+    [paginator]="true"
+    [rows]="rows"
+    [totalRecords]="total"
+    [first]="first"
+    [loading]="loading"
+    [rowsPerPageOptions]="[25, 50, 100, 200]"
+    [showCurrentPageReport]="true"
+    currentPageReportTemplate="Showing {first} to {last} of {totalRecords} entries"
+    styleClass="p-datatable-striped p-datatable-sm"
+    [expandedRowKeys]="expandedRows"
+>
+    <ng-template pTemplate="header">
+        <tr>
+            <th style="width: 3rem"></th>
+            <th>When</th>
+            <th>Who</th>
+            <th>Action</th>
+            <th>Entity</th>
+            <th>Changed fields</th>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="body" let-log let-expanded="expanded">
+        <tr>
+            <td>
+                <button
+                    type="button"
+                    pButton
+                    pRipple
+                    [pRowToggler]="log"
+                    class="p-button-text p-button-rounded p-button-plain"
+                    [icon]="
+                        expanded ? 'pi pi-chevron-down' : 'pi pi-chevron-right'
+                    "
+                ></button>
+            </td>
+            <td class="white-space-nowrap">
+                {{ log.createdAt | date : 'medium' }}
+            </td>
+            <td>
+                <div>{{ actorLabel(log) }}</div>
+                <div class="text-color-secondary text-sm">
+                    {{ log.actorCid || log.actorType }}
+                </div>
+            </td>
+            <td>
+                <p-tag
+                    [value]="log.action"
+                    [severity]="actionSeverity(log.action)"
+                ></p-tag>
+            </td>
+            <td>
+                {{ log.entityType }}
+                <span class="text-color-secondary">#{{ log.entityId }}</span>
+            </td>
+            <td>{{ changedFieldsLabel(log) }}</td>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="rowexpansion" let-log>
+        <tr>
+            <td colspan="6">
+                <div class="grid p-3">
+                    <div class="col-12 md:col-6">
+                        <div class="font-bold mb-2">Before</div>
+                        <pre class="audit-json">{{
+                            prettyJson(log.before)
+                        }}</pre>
+                    </div>
+                    <div class="col-12 md:col-6">
+                        <div class="font-bold mb-2">After</div>
+                        <pre class="audit-json">{{ prettyJson(log.after) }}</pre>
+                    </div>
+                    <div class="col-12 text-color-secondary text-sm">
+                        {{ log.method }} {{ log.path }} · request
+                        {{ log.requestId }}
+                    </div>
+                </div>
+            </td>
+        </tr>
+    </ng-template>
+
+    <ng-template pTemplate="emptymessage">
+        <tr>
+            <td colspan="6" class="text-center p-5 text-color-secondary">
+                No audit entries match these filters.
+            </td>
+        </tr>
+    </ng-template>
+</p-table>

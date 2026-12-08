@@ -94,6 +94,13 @@ import { authGuard } from './core/guards/auth.guard';
                                     './presentation/admin/admin-master-owner/admin-master-owner.module'
                                 ).then((m) => m.AdminMasterOwnerModule),
                         },
+                        {
+                            path: 'audit-trail',
+                            loadChildren: () =>
+                                import(
+                                    './presentation/admin/admin-audit-trail/admin-audit-trail-routing.module'
+                                ).then((m) => m.AdminAuditTrailRoutingModule),
+                        },
                     ],
                 },
                 {
