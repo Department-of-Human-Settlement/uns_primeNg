@@ -26,6 +26,7 @@ export interface AuditLogDto {
 /** Filters accepted by GET /audit-log. */
 export interface AuditLogQuery {
     entityType?: string;
+    excludeEntityType?: string;
     entityId?: string;
     actorCid?: string;
     actorType?: string;
