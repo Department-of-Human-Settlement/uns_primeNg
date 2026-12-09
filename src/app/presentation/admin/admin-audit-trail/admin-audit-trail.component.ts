@@ -9,6 +9,7 @@ import { TagModule } from 'primeng/tag';
 import { CardModule } from 'primeng/card';
 import { InputTextModule } from 'primeng/inputtext';
 import { RippleModule } from 'primeng/ripple';
+import { CheckboxModule } from 'primeng/checkbox';
 import { MessageService } from 'primeng/api';
 import { ToastModule } from 'primeng/toast';
 import { AuditLogDataService } from 'src/app/core/services/audit-log.dataservice';
@@ -16,6 +17,8 @@ import {
     AuditLogDto,
     AuditLogQuery,
 } from 'src/app/core/models/audit/audit-log.dto';
+
+const CORRECTION_REQUEST_ENTITY = 'CorrectionRequest';
 
 @Component({
     selector: 'app-admin-audit-trail',
@@ -31,6 +34,7 @@ import {
         CardModule,
         InputTextModule,
         RippleModule,
+        CheckboxModule,
         ToastModule,
     ],
     providers: [MessageService],
@@ -52,6 +56,8 @@ export class AdminAuditTrailComponent implements OnInit {
     actorCid = '';
     fromDate: Date | null = null;
     toDate: Date | null = null;
+    /** Checked by default — correction-request noise is hidden until you uncheck. */
+    hideCorrectionRequests = true;
 
     expandedRows: { [key: string]: boolean } = {};
 
@@ -97,8 +103,12 @@ export class AdminAuditTrailComponent implements OnInit {
 
     fetch(): void {
         this.loading = true;
+        const hideCorrectionRequests = this.shouldHideCorrectionRequests();
         const query: AuditLogQuery = {
             entityType: this.selectedEntityType ?? undefined,
+            excludeEntityType: hideCorrectionRequests
+                ? CORRECTION_REQUEST_ENTITY
+                : undefined,
             action: this.selectedAction ?? undefined,
             actorCid: this.actorCid?.trim() || undefined,
             from: this.toIso(this.fromDate),
@@ -108,7 +118,13 @@ export class AdminAuditTrailComponent implements OnInit {
         };
         this.auditLogService.GetAuditLogs(query).subscribe({
             next: (res) => {
-                this.logs = res.rows || [];
+                const rows = res.rows || [];
+                // Client-side fallback if the API ignores excludeEntityType.
+                this.logs = hideCorrectionRequests
+                    ? rows.filter(
+                          (log) => log.entityType !== CORRECTION_REQUEST_ENTITY
+                      )
+                    : rows;
                 this.total = res.count || 0;
                 this.loading = false;
             },
@@ -137,8 +153,32 @@ export class AdminAuditTrailComponent implements OnInit {
         this.actorCid = '';
         this.fromDate = null;
         this.toDate = null;
+        this.hideCorrectionRequests = true;
         this.first = 0;
         this.fetch();
+    }
+
+    onHideCorrectionRequestsChange(): void {
+        if (
+            this.hideCorrectionRequests &&
+            this.selectedEntityType === CORRECTION_REQUEST_ENTITY
+        ) {
+            this.selectedEntityType = null;
+        }
+        this.applyFilters();
+    }
+
+    onEntityTypeChange(): void {
+        if (this.selectedEntityType === CORRECTION_REQUEST_ENTITY) {
+            this.hideCorrectionRequests = false;
+        }
+    }
+
+    private shouldHideCorrectionRequests(): boolean {
+        return (
+            this.hideCorrectionRequests &&
+            this.selectedEntityType !== CORRECTION_REQUEST_ENTITY
+        );
     }
 
     actorLabel(log: AuditLogDto): string {
