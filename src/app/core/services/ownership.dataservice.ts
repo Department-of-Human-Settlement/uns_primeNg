@@ -49,7 +49,19 @@ export class OwnershipDataService {
     }
 
     GetOneByCid(cid: string): Observable<OwnerDto> {
-        return this.http.get<OwnerDto>(`${this.apiUrl}/owner/cid/${cid}`);
+        if (this.cidNeedsQueryParam(cid)) {
+            return this.http.get<OwnerDto>(`${this.apiUrl}/owner/cid`, {
+                params: { cid },
+            });
+        }
+        return this.http.get<OwnerDto>(
+            `${this.apiUrl}/owner/cid/${encodeURIComponent(cid)}`
+        );
+    }
+
+    /** Path params cannot carry `/`, `?`, or `#` through nginx/Nest. */
+    private cidNeedsQueryParam(cid: string): boolean {
+        return /[/?#]/.test(cid);
     }
 
     DeleteBuildingOwnership(id: number) {
