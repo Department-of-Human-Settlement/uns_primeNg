@@ -6,6 +6,7 @@ import { DialogService, DynamicDialogRef } from 'primeng/dynamicdialog';
 import { InputGroupModule } from 'primeng/inputgroup';
 import { InputTextModule } from 'primeng/inputtext';
 import { TableModule } from 'primeng/table';
+import { TagModule } from 'primeng/tag';
 import {
     BuildingCorrectionRequestDTO,
     BUILDINGCORRECTIONSTATUSENUM,
@@ -27,6 +28,7 @@ import { MessageService } from 'primeng/api';
         InputTextModule,
         FormsModule,
         TableModule,
+        TagModule,
         ToastModule,
     ],
     providers: [DialogService, MessageService],
@@ -35,7 +37,13 @@ export class PublicHomeComponent implements OnInit {
     plotId: string;
     ref: DynamicDialogRef | undefined;
     searched: boolean = false;
+    searching: boolean = false;
     searchOwnerCid: string;
+
+    // Snapshot of the plot ID that produced the currently displayed results.
+    // Kept separate from `plotId` so editing the input does not mutate the
+    // result cards already on screen.
+    searchedPlotId: string = '';
 
     correctionRequests: BuildingCorrectionRequestDTO[] = [];
     correctionRequestEnum = BUILDINGCORRECTIONSTATUSENUM;
@@ -45,40 +53,118 @@ export class PublicHomeComponent implements OnInit {
         private messageService: MessageService
     ) {}
 
-    ngOnInit() {
-        this.messageService.add({
-            severity: 'info',
-            summary: 'Info',
-            detail: 'Message Content',
-            life: 3000,
-        });
-        console.log(this.messageService);
-    }
+    ngOnInit() {}
 
     toUpperCase() {
-        this.plotId = this.plotId.toUpperCase();
+        this.plotId = (this.plotId || '').toUpperCase();
     }
 
-    getStatusClass(status: BUILDINGCORRECTIONSTATUSENUM) {
+    getStatusSeverity(
+        status: BUILDINGCORRECTIONSTATUSENUM
+    ): 'success' | 'warning' | 'danger' | 'secondary' {
         switch (status) {
-            case BUILDINGCORRECTIONSTATUSENUM.PENDING:
-                return 'bg-red-100 border-round  text-red-900 px-2';
             case BUILDINGCORRECTIONSTATUSENUM.RESOLVED:
-                return 'bg-green-100 border-round  text-gren-900 px-2';
+                return 'success';
+            case BUILDINGCORRECTIONSTATUSENUM.PENDING:
+                return 'warning';
             case BUILDINGCORRECTIONSTATUSENUM.REJECTED:
-                return 'bg-red-100 border-round  text-red-900 px-2';
-
+                return 'danger';
             default:
-                return 'bg-gray-100 border-round  text-gray-900 px-2';
+                return 'secondary';
+        }
+    }
+
+    /**
+     * Remarks coming from the backend can embed bracketed tokens such as
+     * "[AI review]" or "[Approved by ...]". Pull those out so they can be
+     * rendered as badges, leaving the plain prose behind.
+     */
+    parseRemarks(remarks?: string): { tags: string[]; text: string } {
+        if (!remarks) {
+            return { tags: [], text: '' };
+        }
+        const tags: string[] = [];
+        const text = remarks
+            .replace(/\[([^\]]+)\]/g, (_match, label) => {
+                tags.push((label as string).trim());
+                return '';
+            })
+            .replace(/\s{2,}/g, ' ')
+            .trim();
+        return { tags, text };
+    }
+
+    remarkTagSeverity(
+        tag: string
+    ): 'success' | 'info' | 'warning' | 'danger' | 'secondary' {
+        const t = tag.toLowerCase();
+        if (t.includes('ai')) return 'info';
+        if (t.includes('approve') || t.includes('resolve')) return 'success';
+        if (t.includes('reject') || t.includes('denied')) return 'danger';
+        if (t.includes('review') || t.includes('pending')) return 'warning';
+        return 'secondary';
+    }
+
+    remarkTagIcon(tag: string): string {
+        const t = tag.toLowerCase();
+        if (t.includes('ai')) return 'pi pi-verified';
+        if (t.includes('approve') || t.includes('resolve'))
+            return 'pi pi-check';
+        if (t.includes('reject') || t.includes('denied')) return 'pi pi-times';
+        return 'pi pi-tag';
+    }
+
+    getStatusIcon(status: BUILDINGCORRECTIONSTATUSENUM): string {
+        switch (status) {
+            case BUILDINGCORRECTIONSTATUSENUM.RESOLVED:
+                return 'pi pi-check-circle';
+            case BUILDINGCORRECTIONSTATUSENUM.PENDING:
+                return 'pi pi-clock';
+            case BUILDINGCORRECTIONSTATUSENUM.REJECTED:
+                return 'pi pi-times-circle';
+            default:
+                return 'pi pi-info-circle';
         }
     }
 
     searchStatusByPlotId() {
-        this.searched = true;
+        if (!this.plotId || !this.searchOwnerCid) {
+            this.messageService.add({
+                severity: 'warn',
+                summary: 'Missing details',
+                detail: 'Please enter both the Plot ID and the Owner CID.',
+                life: 3000,
+            });
+            return;
+        }
+
+        // Snapshot the search terms so the results stay bound to what was
+        // actually queried, not to the live input fields.
+        const queriedPlotId = this.plotId.trim();
+        const queriedOwnerCid = this.searchOwnerCid.trim();
+
+        this.searching = true;
         this.correctionRequestDataService
-            .FindAllByPlotAndOwnerCID(this.plotId, this.searchOwnerCid)
-            .subscribe((res) => {
-                this.correctionRequests = res;
+            .FindAllByPlotAndOwnerCID(queriedPlotId, queriedOwnerCid)
+            .subscribe({
+                next: (res) => {
+                    this.correctionRequests = res;
+                    this.searchedPlotId = queriedPlotId;
+                    this.searched = true;
+                    this.searching = false;
+                },
+                error: () => {
+                    this.correctionRequests = [];
+                    this.searchedPlotId = queriedPlotId;
+                    this.searched = true;
+                    this.searching = false;
+                    this.messageService.add({
+                        severity: 'error',
+                        summary: 'Something went wrong',
+                        detail: 'Could not retrieve request status. Please try again.',
+                        life: 3000,
+                    });
+                },
             });
     }
 

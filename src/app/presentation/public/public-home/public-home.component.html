@@ -1,148 +1,241 @@
 <p-toast></p-toast>
 
-<div class="flex justify-content-center">
-    <div class="centeredElement">
-        <div class="flex justify-content-between align-items-end">
-            <div class="flex gap-4 align-items-center">
-                <div>
-                    <img
-                        src="../../../../assets/logo/rgob.png"
-                        style="width: 150px"
-                        alt=""
-                    />
-                </div>
-                <div style="padding: 0px; margin: 0px">
-                    <p class="text-2xl font-semibold">
+<div class="portal">
+    <div class="portal__sheet">
+        <!-- ===== Header ===== -->
+        <header class="portal__header">
+            <div class="flex gap-3 align-items-center">
+                <img
+                    src="../../../../assets/logo/rgob.png"
+                    class="portal__logo"
+                    alt="Royal Government of Bhutan"
+                />
+                <div class="portal__org">
+                    <p class="portal__org-title">
                         Ministry of Infrastructure and Transport
                     </p>
-                    <p class="text-2xl font-semibold">
+                    <p class="portal__org-title dzongkha">
                         གཞི་རྟེན་མཁོ་ཆས་དང་སྐྱེལ་འདྲེན་ལྷན་ཁག།
                     </p>
-                    <p>Department of Human settlements</p>
-                    <p>Geomatics and Logistics Division</p>
+                    <p class="portal__org-sub">Department of Human Settlements</p>
+                    <p class="portal__org-sub">Geomatics and Logistics Division</p>
                 </div>
             </div>
 
-            <div class="text-right w-6">
-                <p class="text-2xl font-semibold">
-                    Zhichar | Building Geodatabase
-                </p>
+            <div class="portal__brand">
+                <span class="portal__brand-name">Zhichar</span>
+                <span class="portal__brand-tag">Building Geodatabase</span>
             </div>
+        </header>
+
+        <!-- ===== Title ===== -->
+        <div class="portal__title">
+            <h1>Building Information Correction Request</h1>
+            <p>
+                Submit a request to correct your building information, or track
+                the status of a request you have already submitted.
+            </p>
         </div>
 
-        <hr />
+        <!-- ===== Action panels ===== -->
+        <div class="panel-grid">
+            <!-- Submit -->
+            <section class="panel">
+                <div class="panel__icon panel__icon--primary">
+                    <i class="pi pi-file-edit"></i>
+                </div>
+                <h2 class="panel__heading">Submit a Correction Request</h2>
+                <p class="panel__text">
+                    Download the Building Correction form, fill in the details of
+                    the corrections to be made, then upload the completed form.
+                </p>
 
-        <div class="flex flex-column align-items-center">
-            <div class="text-2xl font-semibold mt-4 mb-2">
-                <p>Building Information Correction Request</p>
-            </div>
-            <p class="attention-blink">
                 <a
+                    class="download-link"
                     href="../../../../assets/forms/correctionform.pdf"
                     target="_blank"
                     download="Building_Correction_Form.pdf"
                 >
+                    <i class="pi pi-download"></i>
                     Download Building Correction Form
                 </a>
-            </p>
 
-            <div class="my-4 w-4">
-                <p class="mb-2">
-                    Download the Building Correction form and enter the details
-                    of the corrections to be made and upload the form by
-                    clicking on the button below.
-                </p>
+                <div class="panel__spacer"></div>
+
                 <p-button
                     label="Upload Request"
+                    icon="pi pi-upload"
+                    styleClass="w-full"
                     (click)="openUploadCorrectionRequestModal()"
-                    class="w-full md:w-auto"
                 ></p-button>
-            </div>
+            </section>
 
-            <p class="mt-2">
-                If you have already submitted the correction form, please track
-                your request by entering the plot Id and the owner cid below.
-            </p>
-            <div
-                class="p-fluid text-center w-full md:w-30rem px-4 mt-3 md:px-0"
-            >
-                <p class="font-semibold text-xl mt-2 mb-4">
-                    Track Request Status
-                </p>
-                <div
-                    class="flex flex-column md:flex-row gap-3 align-items-center"
-                >
-                    <div class="w-full md:w-auto flex-grow-1">
-                        <p-inputGroup class="flex">
-                            <input
-                                pInputText
-                                class="flex-grow-1"
-                                placeholder="Plot ID"
-                                [(ngModel)]="plotId"
-                                type="text"
-                                (input)="toUpperCase()"
-                            />
-                            <input
-                                pInputText
-                                class="flex-grow-1"
-                                placeholder="Owner CID"
-                                [(ngModel)]="searchOwnerCid"
-                                type="text"
-                            />
-                            <button
-                                type="button"
-                                pButton
-                                label="Track"
-                                (click)="searchStatusByPlotId()"
-                                class="w-auto"
-                            ></button>
-                        </p-inputGroup>
-                    </div>
+            <!-- Track -->
+            <section class="panel">
+                <div class="panel__icon panel__icon--accent">
+                    <i class="pi pi-search"></i>
                 </div>
-            </div>
-
-            <div *ngIf="searched">
-                <p class="my-4">
-                    Correction Request under the plot ID: {{ plotId }}
+                <h2 class="panel__heading">Track Request Status</h2>
+                <p class="panel__text">
+                    Already submitted a form? Enter the Plot ID and the Owner CID
+                    below to see the latest status of your request.
                 </p>
 
-                <div class="card" *ngFor="let item of correctionRequests">
-                    <div class="flex justify-content-between align-items-end">
-                        <p class="p-0 m-0">{{ plotId }}</p>
-                        <p
-                            class="py-0 m-0"
-                            [ngClass]="getStatusClass(item.status)"
-                        >
-                            {{ item?.status }}
-                        </p>
-                    </div>
-                    <hr />
-                    <p>Submitted on: {{ item?.createdAt | date : "medium" }}</p>
-
-                    <p>
-                        Requested By: {{ item.requestorName }}/{{
-                            item.requestorPhoneNumber
-                        }}
-                    </p>
+                <div class="track-form p-fluid">
+                    <input
+                        pInputText
+                        placeholder="Plot ID"
+                        [(ngModel)]="plotId"
+                        type="text"
+                        (input)="toUpperCase()"
+                        (keyup.enter)="searchStatusByPlotId()"
+                    />
+                    <input
+                        pInputText
+                        placeholder="Owner CID"
+                        [(ngModel)]="searchOwnerCid"
+                        type="text"
+                        (keyup.enter)="searchStatusByPlotId()"
+                    />
                     <p-button
-                        label="View PDF"
-                        size="small"
-                        [outlined]="true"
-                        severity="secondary"
-                        (click)="openViewCorrectionRequestPdf(item)"
+                        label="Track"
+                        icon="pi pi-arrow-right"
+                        iconPos="right"
+                        styleClass="w-full"
+                        [loading]="searching"
+                        (click)="searchStatusByPlotId()"
                     ></p-button>
+                </div>
+            </section>
+        </div>
 
-                    <div *ngIf="item.status !== correctionRequestEnum.PENDING">
-                        <hr />
-                        <p class="p-0 m-0">Remarks: {{ item.remarks }}</p>
-                        <p class="text-xs p-0 m-0">
-                            Updated on: {{ item.updatedAt | date : "medium" }}
+        <!-- ===== Results ===== -->
+        <div *ngIf="searched" class="results">
+            <p class="results__caption">
+                Correction requests under Plot ID
+                <span class="results__plot">{{ searchedPlotId }}</span>
+            </p>
+
+            <div class="request-card" *ngFor="let item of correctionRequests">
+                <div class="request-card__header">
+                    <div class="flex align-items-center gap-2">
+                        <i class="pi pi-file-edit text-color-secondary"></i>
+                        <span class="font-semibold">{{ item.plotId }}</span>
+                    </div>
+                    <p-tag
+                        [value]="item.status"
+                        [severity]="getStatusSeverity(item.status)"
+                        [icon]="getStatusIcon(item.status)"
+                        [rounded]="true"
+                    ></p-tag>
+                </div>
+
+                <div class="request-card__body">
+                    <div class="info-row">
+                        <span class="info-label">Submitted</span>
+                        <span class="info-value text-color">
+                            {{ item?.createdAt | date : "medium" }}
+                        </span>
+                    </div>
+
+                    <div class="info-row">
+                        <span class="info-label">Requested by</span>
+                        <span class="info-value">
+                            <p-tag
+                                *ngIf="item.requestorName"
+                                icon="pi pi-user"
+                                [value]="item.requestorName"
+                                severity="secondary"
+                                [rounded]="true"
+                            ></p-tag>
+                            <p-tag
+                                *ngIf="item.requestorPhoneNumber"
+                                icon="pi pi-phone"
+                                [value]="item.requestorPhoneNumber + ''"
+                                severity="secondary"
+                                [rounded]="true"
+                            ></p-tag>
+                            <span
+                                *ngIf="
+                                    !item.requestorName &&
+                                    !item.requestorPhoneNumber
+                                "
+                                class="text-color-secondary"
+                                >—</span
+                            >
+                        </span>
+                    </div>
+
+                    <div class="request-card__footer">
+                        <p-button
+                            label="View PDF"
+                            icon="pi pi-file-pdf"
+                            size="small"
+                            [outlined]="true"
+                            severity="secondary"
+                            (click)="openViewCorrectionRequestPdf(item)"
+                        ></p-button>
+                    </div>
+
+                    <div
+                        *ngIf="item.status !== correctionRequestEnum.PENDING"
+                        class="request-card__remarks"
+                    >
+                        <div class="info-row">
+                            <span class="info-label">
+                                {{
+                                    item.status ===
+                                    correctionRequestEnum.REJECTED
+                                        ? "Rejected by"
+                                        : "Approved by"
+                                }}
+                            </span>
+                            <span class="info-value">
+                                <p-tag
+                                    *ngIf="item.resolver?.fullName"
+                                    icon="pi pi-user-edit"
+                                    [value]="item.resolver?.fullName"
+                                    [severity]="getStatusSeverity(item.status)"
+                                    [rounded]="true"
+                                ></p-tag>
+                                <span
+                                    *ngIf="!item.resolver?.fullName"
+                                    class="text-color-secondary"
+                                    >—</span
+                                >
+                            </span>
+                        </div>
+
+                        <div
+                            class="remarks-block"
+                            *ngIf="parseRemarks(item.remarks) as r"
+                        >
+                            <span class="info-label">Remarks</span>
+                            <div class="remarks-tags" *ngIf="r.tags.length">
+                                <p-tag
+                                    *ngFor="let t of r.tags"
+                                    [value]="t"
+                                    [severity]="remarkTagSeverity(t)"
+                                    [icon]="remarkTagIcon(t)"
+                                    [rounded]="true"
+                                ></p-tag>
+                            </div>
+                            <p class="remarks-text">
+                                {{ r.text || "No remarks provided." }}
+                            </p>
+                        </div>
+
+                        <p class="text-xs text-color-secondary m-0">
+                            Updated on {{ item.updatedAt | date : "medium" }}
                         </p>
                     </div>
                 </div>
+            </div>
 
-                <p class="ml-4 mt-4" *ngIf="!correctionRequests.length">
-                    - No requests submitted under the supplied plotId
+            <div *ngIf="!correctionRequests.length" class="empty-state">
+                <i class="pi pi-inbox"></i>
+                <p class="m-0">
+                    No requests found for the supplied Plot ID and Owner CID.
                 </p>
             </div>
         </div>
