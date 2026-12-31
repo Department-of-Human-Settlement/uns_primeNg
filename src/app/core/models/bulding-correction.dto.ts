@@ -24,6 +24,9 @@ export interface BuildingCorrectionRequestDTO {
     remarks?: string;
 
     resolver?: ResolverDTO;
+
+    createdAt?: string;
+    updatedAt?: string;
 }
 
 export interface UpdateBuildingCorrectionRequestDTO {
